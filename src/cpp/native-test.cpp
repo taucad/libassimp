@@ -25,6 +25,10 @@
 #include <thread>
 #include <vector>
 
+#include <assimp/BaseImporter.h>
+#include <assimp/ColorSpace.h>
+#include <assimp/Exporter.hpp>
+#include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/cexport.h>
 #include <assimp/importerdesc.h>
@@ -1004,3 +1008,31 @@ TEST(FormatTest, IgnoresDefensiveNullDescriptions) {
 }
 
 } // namespace
+
+// The engine holds colours linear and converts only where a format is read or written
+// (<assimp/ColorSpace.h>). A format whose importer and exporter declared different encodings
+// would shift every colour on its own round trip, so each pair in this build must agree.
+TEST(ColorSpaceTest, EveryFormatDeclaresOneEncodingForImportAndExport) {
+    Assimp::Exporter exporter;
+    Assimp::Importer importer;
+    size_t compared = 0;
+    for (size_t i = 0; i < exporter.GetExportFormatCount(); ++i) {
+        const aiExportFormatDesc *desc = exporter.GetExportFormatDescription(i);
+        Assimp::BaseImporter *reader = importer.GetImporter(desc->fileExtension);
+        if (reader == nullptr) {
+            continue;
+        }
+        SCOPED_TRACE(desc->id);
+        EXPECT_EQ(static_cast<int>(reader->GetColorEncoding()),
+                static_cast<int>(exporter.GetExportFormatColorEncoding(i)));
+        ++compared;
+    }
+    EXPECT_GT(compared, 0u);
+}
+
+TEST(ColorSpaceTest, EveryByteSurvivesTheLinearWorkingSpace) {
+    for (int value = 0; value < 256; ++value) {
+        const float linear = Assimp::SrgbToLinear(static_cast<float>(value) / 255.0f);
+        EXPECT_EQ(value, Assimp::QuantizeUnorm8(Assimp::LinearToSrgb(linear))) << value;
+    }
+}
