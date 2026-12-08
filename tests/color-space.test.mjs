@@ -25,7 +25,7 @@ const rgbOf = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2),
 const linearOf = (hex) => rgbOf(hex).map(srgbToLinear);
 const fromLinear = (rgb) => hexOf(rgb.map(linearToSrgb));
 const fromSrgb = (rgb) => hexOf(rgb);
-const unique = (hexes) => [...new Set(hexes)].sort();
+const unique = (hexes) => [...new Set(hexes)].sort((a, b) => a.localeCompare(b));
 const text = (bytes) => new TextDecoder().decode(bytes);
 const numbers = (string) =>
   string

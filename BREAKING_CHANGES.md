@@ -6,7 +6,7 @@ Before 1.0, a minor version may break the API. Each section lists what breaks in
 
 - Colour values convert between linear and sRGB where a format is read or written, so output bytes change wherever a colour is written: 3MF `displaycolor`, OBJ `Kd`, FBX `DiffuseColor`, COLLADA `<diffuse>`, PLY vertex colours and STEP `COLOUR_RGB` now hold the colour as displayed (a glTF `#00987C` exports as `#00987C`, not `#005033`). glTF and USD outputs change wherever the source was one of those formats, and the `assjson` dump shows the engine's linear values.
 - 8-bit colour channels round to nearest instead of truncating.
-- STEP mesh export writes each mesh's material colour; it used to write grey for every face without vertex colours.
+- STEP mesh export writes each mesh's material colour instead of grey (0.4.x painted every face without vertex colours grey).
 
 ## 0.4.0 (unreleased)
 
