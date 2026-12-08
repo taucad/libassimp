@@ -1,6 +1,6 @@
 {
-  "engineSha": "9a303aa157478466d66a9da74838598e1c6c768a",
-  "sourceSha256": "604b7b91633b603889b9791c00a0f5a0fb474b46661549c2295688c09e1986b2",
+  "engineSha": "ebddc3e8f6ff626857f5b5ec800ebbf16a72a75f",
+  "sourceSha256": "1c4b400428e4aaba1b18b2745ffd46001038c696951abb327cf54a5f2a6e0a94",
   "sourceSha256ByPath": {
     "assimp-builds.json": "61abd1548835946f7dfc90253b4ae13b86a9fa7de1729bc26b2431c1ea904047",
     "assimp/code/AssetLib/3MF/Lib3MFBridge.cpp": "184a81517b264f819e3346a6369b2fde31a47d04105c46abadb235f5af626af3",

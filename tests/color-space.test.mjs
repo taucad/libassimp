@@ -27,9 +27,16 @@ const fromLinear = (rgb) => hexOf(rgb.map(linearToSrgb));
 const fromSrgb = (rgb) => hexOf(rgb);
 const unique = (hexes) => [...new Set(hexes)].sort();
 const text = (bytes) => new TextDecoder().decode(bytes);
-const numbers = (string) => string.trim().split(/[\s,]+/u).map(Number);
+const numbers = (string) =>
+  string
+    .trim()
+    .split(/[\s,]+/u)
+    .map(Number);
 
-/** A binary glTF of one triangle per colour, each with its own material, or one vertex-coloured triangle. */
+/**
+ * A binary glTF of one closed tetrahedron per colour, each with its own material, or one
+ * vertex-coloured tetrahedron. Closed solids, so the manifold 3MF exporter accepts them.
+ */
 const authorGlb = ({ vertexColors }) => {
   const meshes = vertexColors ? [AUTHORED] : AUTHORED.map((hex) => [hex]);
   const chunks = [];
@@ -45,22 +52,38 @@ const authorGlb = ({ vertexColors }) => {
   };
   const gltfMeshes = meshes.map((colors, index) => {
     const x = index * 2;
-    const positions = new Float32Array([x, 0, 0, x + 1, 0, 0, x, 1, 0]);
+    const positions = new Float32Array([x, 0, 0, x + 1, 0, 0, x, 1, 0, x, 0, 1]);
     accessors.push({
       bufferView: addView(positions, 34_962),
       componentType: 5126,
-      count: 3,
+      count: 4,
       type: 'VEC3',
       min: [x, 0, 0],
-      max: [x + 1, 1, 0],
+      max: [x + 1, 1, 1],
     });
     const attributes = { POSITION: accessors.length - 1 };
     if (vertexColors) {
-      const rgba = [colors[0], colors[1], colors[0]].flatMap((hex) => [...linearOf(hex), 1]);
-      accessors.push({ bufferView: addView(new Float32Array(rgba), 34_962), componentType: 5126, count: 3, type: 'VEC4' });
+      const rgba = [colors[0], colors[1], colors[0], colors[1]].flatMap((hex) => [...linearOf(hex), 1]);
+      accessors.push({
+        bufferView: addView(new Float32Array(rgba), 34_962),
+        componentType: 5126,
+        count: 4,
+        type: 'VEC4',
+      });
       attributes.COLOR_0 = accessors.length - 1;
     }
-    return { name: `Mesh${index}`, primitives: [{ attributes, material: index }] };
+    // Outward-facing (counter-clockwise) triangles of the tetrahedron.
+    const indices = new Uint16Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]);
+    accessors.push({
+      bufferView: addView(indices, 34_963),
+      componentType: 5123,
+      count: indices.length,
+      type: 'SCALAR',
+    });
+    return {
+      name: `Mesh${index}`,
+      primitives: [{ attributes, indices: accessors.length - 1, material: index }],
+    };
   });
   const materials = meshes.map((colors) => ({
     name: `Authored${colors[0].slice(1)}`,
@@ -126,6 +149,12 @@ const gltfDocument = (files) => {
   const view = new DataView(file.bytes.buffer, file.bytes.byteOffset, file.bytes.byteLength);
   return JSON.parse(text(file.bytes.subarray(20, 20 + view.getUint32(12, true))));
 };
+/** The base colour of every glTF material that has one (the exporter also writes an untextured default). */
+const gltfBaseColors = (document) =>
+  document.materials
+    .map(({ pbrMetallicRoughness: p }) => p?.baseColorFactor)
+    .filter(Boolean)
+    .map((factor) => fromLinear(factor.slice(0, 3)));
 const assjsonColors = (files) => {
   const scene = JSON.parse(text(primary(files, 'json').bytes));
   return scene.materials.flatMap(({ properties }) =>
@@ -141,9 +170,11 @@ const assjsonColors = (files) => {
 const FORMATS = {
   '3mf': {
     read: (files) =>
-      [...text(zipEntry(primary(files, '3mf').bytes, '3D/3dmodel.model')).matchAll(/displaycolor="(#[\dA-F]{6})/giu)].map(
-        ([, hex]) => hex.toUpperCase(),
-      ),
+      [
+        ...text(zipEntry(primary(files, '3mf').bytes, '3D/3dmodel.model')).matchAll(
+          /displaycolor="(#[\dA-F]{6})/giu,
+        ),
+      ].map(([, hex]) => hex.toUpperCase()),
   },
   assjson: { read: assjsonColors },
   dae: {
@@ -159,11 +190,13 @@ const FORMATS = {
         ([, value]) => fromSrgb(numbers(value)),
       ),
   },
-  glb: { read: (files) => gltfDocument(files).materials.map(({ pbrMetallicRoughness: p }) => fromLinear(p.baseColorFactor.slice(0, 3))) },
-  gltf: { read: (files) => gltfDocument(files).materials.map(({ pbrMetallicRoughness: p }) => fromLinear(p.baseColorFactor.slice(0, 3))) },
+  glb: { read: (files) => gltfBaseColors(gltfDocument(files)) },
+  gltf: { read: (files) => gltfBaseColors(gltfDocument(files)) },
   obj: {
     read: (files) =>
-      [...text(primary(files, 'mtl').bytes).matchAll(/^Kd ([^\n]+)$/gmu)].map(([, value]) => fromSrgb(numbers(value))),
+      [...text(primary(files, 'mtl').bytes).matchAll(/^Kd ([^\n]+)$/gmu)].map(([, value]) =>
+        fromSrgb(numbers(value)),
+      ),
   },
   ply: { vertex: true, options: { binary: false } },
   step: {
@@ -175,8 +208,8 @@ const FORMATS = {
   stl: { none: true },
   usda: {
     read: (files) =>
-      [...text(primary(files, 'usda').bytes).matchAll(/color3f inputs:diffuseColor = \(([^)]+)\)/gu)].map(([, value]) =>
-        fromLinear(numbers(value)),
+      [...text(primary(files, 'usda').bytes).matchAll(/color3f inputs:diffuseColor = \(([^)]+)\)/gu)].map(
+        ([, value]) => fromLinear(numbers(value)),
       ),
   },
   usdc: { binary: true },
@@ -210,10 +243,7 @@ const asciiPlyVertexColors = (ply) => {
 /** The material colours of an imported file, as sRGB hex, read through a glTF export. */
 const importedMaterialColors = async (assimp, files) => {
   const { files: gltf } = await assimp.convert(files, { to: 'gltf' });
-  return gltfDocument(gltf)
-    .materials.map(({ pbrMetallicRoughness: p }) => p?.baseColorFactor)
-    .filter(Boolean)
-    .map((factor) => fromLinear(factor.slice(0, 3)));
+  return gltfBaseColors(gltfDocument(gltf));
 };
 
 /** The vertex colours of an imported file, as sRGB hex, read through the assjson dump of the linear scene. */
