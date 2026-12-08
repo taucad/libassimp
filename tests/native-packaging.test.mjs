@@ -95,7 +95,7 @@ describe('native target source', () => {
     assert.equal(smoke.filter((lane) => lane.runtime === 'electron' && lane.node === NODE_VERSION).length, 3);
     assert(smoke.filter(({ electron }) => electron === ELECTRON_VERSION).length === 3);
     assert.equal(manifest.devDependencies['@napi-rs/cli'], '3.8.6');
-    assert.equal(manifest.devDependencies['cmake-js'], '8.0.0');
+    assert.equal(manifest.devDependencies['cmake-js'], '9.0.0');
     assert.equal(manifest.devDependencies['node-addon-api'], '8.9.2');
     assert.deepEqual(manifest.binary.napi_versions, [8]);
     assert.equal(manifest.assimp.commit, capabilityEvidence.engineSha);
