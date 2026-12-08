@@ -117,7 +117,7 @@
     "@types/node": "24.13.3",
     "@vitest/browser-playwright": "4.1.10",
     "@vitest/coverage-v8": "4.1.10",
-    "cmake-js": "8.0.0",
+    "cmake-js": "9.0.0",
     "eslint": "9.32.0",
     "globals": "17.11.0",
     "knip": "6.17.1",
