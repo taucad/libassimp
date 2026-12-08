@@ -150,6 +150,6 @@
   },
   "packageManager": "pnpm@11.11.0",
   "assimp": {
-    "commit": "ebddc3e8f6ff626857f5b5ec800ebbf16a72a75f"
+    "commit": "dfd2bd166912ca2451d9d5bc9570792b6c8d6914"
   }
 }
