@@ -53,6 +53,10 @@ The import table is directional: it lists readable extensions, not writable targ
 
 `assimpCapabilities`, the instance `formats` tables, `conversionEdges`, TypeScript unions, validation, and these matrices come from one checked-in compiler-derived registry. Native names never enter the public catalog.
 
+## Colour
+
+The engine holds colours linear and converts only where a format is read or written. glTF and USD store linear values; every other format stores display (sRGB) values, so a material authored as `#00987C` is `#00987C` in 3MF, OBJ, FBX, COLLADA and STEP, and imports back to the same linear glTF colour. 8-bit channels round to nearest. A conformance test exports two known colours to every target and imports them back on both backends.
+
 ## Post-processing
 
 `defaultPostProcess` is `Triangulate`, `GenUVCoords`, `JoinIdenticalVertices`, and `SortByPType`. Supplying `postProcess` is an exact replacement. `assimpCapabilities.postProcess` publishes every supported named step and its conflicts; `libassimp/capabilities` adds each description.

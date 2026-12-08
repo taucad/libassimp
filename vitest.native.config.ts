@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     env: { LIBASSIMP_TEST_BACKEND: 'native' },
-    include: ['tests/format-matrix.test.mjs', 'tests/usd.test.mjs'],
+    include: ['tests/format-matrix.test.mjs', 'tests/usd.test.mjs', 'tests/color-space.test.mjs'],
     environment: 'node',
     reporters: ['verbose'],
     // Origin: the same bound as vitest.config.ts; native is faster per fixture.
