@@ -1,3 +1,15 @@
+## 0.5.1 (2026-12-09)
+
+### 🩹 Fixes
+
+- Drop the release-age exception for cmake-js 9.0.0 in the build tooling, now that it clears the 24-hour minimum on its own. The package's runtime is unchanged. ([#84](https://github.com/taucad/libassimp/pull/84))
+
+### ❤️ Thank You
+
+- Claude
+- Claude Opus 5.5
+- Richard Fontein @rifont
+
 ## 0.5.0 (2026-12-09)
 
 ### 🚀 Features
