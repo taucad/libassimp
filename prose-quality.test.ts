@@ -22,7 +22,13 @@ const DOCUMENTS = globSync('**/*.{md,mdx}', {
 })
   // Route segments such as `docs-site/app/docs.mdx/` are directories, not documents.
   .filter((path) => statSync(resolve(ROOT, path)).isFile())
+  // Version plans become CHANGELOG.md blocks at release time, so they meet the same ceiling now.
+  .concat(globSync('.nx/version-plans/*.md', { cwd: ROOT }))
   .sort();
+
+// Nx release appends this to a version plan's first paragraph, so the plan is measured with it.
+const RELEASE_LINK = '([#000](https://github.com/taucad/libassimp/pull/000))';
+const isVersionPlan = (document: string): boolean => document.startsWith('.nx/version-plans/');
 
 type Block = { readonly line: number; readonly text: string };
 
@@ -68,7 +74,10 @@ describe('prose quality', () => {
 
   it.each(DOCUMENTS)('should keep every block in %s within the word ceiling', (document) => {
     const offenders = proseBlocks(readFileSync(resolve(ROOT, document), 'utf8'))
-      .map((block) => ({ block, words: countWords(block.text) }))
+      .map((block) => ({
+        block,
+        words: countWords(isVersionPlan(document) ? `${block.text} ${RELEASE_LINK}` : block.text),
+      }))
       .filter(({ words }) => words > MAX_PROSE_WORDS)
       .map(({ block, words }) => `${document}:${block.line} — ${words} words`);
     expect(offenders).toEqual([]);
