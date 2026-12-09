@@ -103,6 +103,11 @@ const prepare = async ({ dryRun, requestedVersion }) => {
     releaseGraph: preview.releaseGraph,
     version,
   });
+  // Nx writes the changelog without the repository's formatter, and a multi-paragraph entry gains a
+  // second blank line that `format` rejects. Format it, then hold it to the same prose ceiling the
+  // release PR's `quality` job applies, so a release commit that would fail CI is never pushed.
+  execFileSync('pnpm', ['exec', 'oxfmt', 'CHANGELOG.md'], { stdio: 'inherit' });
+  execFileSync('pnpm', ['exec', 'vitest', 'run', 'prose-quality.test.ts'], { stdio: 'inherit' });
   assert(
     packageVersions().every((prepared) => prepared === version),
     `fixed release did not prepare every package at ${version}`,
