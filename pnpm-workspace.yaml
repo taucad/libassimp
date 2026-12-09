@@ -10,12 +10,6 @@ allowBuilds:
 
 linkWorkspacePackages: true
 
-# Origin: cmake-js 9.0.0 (published 2026-12-07T22:58Z) is the only cmake-js on tar 8, which fixes the 22
-# node-tar advisories that block the high-severity audit gate and have no 7.x patch. Admitted before its
-# 24-hour release age on maintainer approval; remove this entry once that age has passed.
-minimumReleaseAgeExclude:
-  - cmake-js@9.0.0
-
 overrides:
   # Origin: brace-expansion 5.0.12 fixes GHSA-rgw5-rvv9-x895 and GHSA-6j4f-fj2g-mc7p in Nx's minimatch path.
   'brace-expansion@5': 5.0.12
